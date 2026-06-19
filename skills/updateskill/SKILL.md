@@ -1,7 +1,7 @@
 ---
 name: updateskill
 description: Automatically detect and update outdated Claude Code skills. Use when the user says "update skill", "updateskill", "refresh skill", "skill is outdated", "sync skills", or "/updateskill". Supports targeted mode (/updateskill front-end), interactive mode (/updateskill), batch mode (/updateskill --all), and dry-run mode (/updateskill --dry-run).
-version: 1.0.3
+version: 1.0.4
 ---
 
 # AutoSkillUpdate
@@ -36,7 +36,7 @@ For each found skill file:
 
 **For targeted mode:** Match the user's `<skill-name>` against found skill names (case-insensitive, partial match allowed). If multiple matches, list them and ask the user to pick one. If no matches, tell the user and list available skills.
 
-**For interactive mode:** Present a numbered list of all found skills:
+**For interactive mode:** Present a numbered list of all found skills. (When 4 or fewer skills are found, you may instead use the `AskUserQuestion` tool with one option per skill for a cleaner selection UX.)
 ```
 Found X skills:
 1. [name] — [description] ([file path])
@@ -70,7 +70,7 @@ File patterns: [list of globs]
 
 ## Step 4: Confirm Scan Scope
 
-Ask the user to confirm the scan parameters:
+Ask the user to confirm the scan parameters. **Prefer the `AskUserQuestion` tool for the scan-mode choice** (options: *Full scan* / *Smart sampling*); fall back to the text prompt below if it is unavailable.
 
 ```
 Scan scope:
@@ -93,17 +93,18 @@ Let the user:
 
 ## Step 5: Dispatch Agents in Parallel
 
-Launch both agents simultaneously using the Agent tool:
+Launch both agents **concurrently by issuing both Agent tool calls in a single message** (parallel tool use), using their fully-qualified plugin agent names:
 
 **Agent 1 — skill-analyzer:**
 - Pass: skill content, domain, file patterns, scan mode
-- Use the Agent tool with `subagent_type: "skill-analyzer"`
+- Use the Agent tool with `subagent_type: "auto-skill-update:skill-analyzer"`
 - Task: Analyze the codebase and produce a drift report
 
 **Agent 2 — doc-fetcher:**
 - Pass: list of libraries with their detected versions
-- Use the Agent tool with `subagent_type: "doc-fetcher"`
+- Use the Agent tool with `subagent_type: "auto-skill-update:doc-fetcher"`
 - Task: Fetch latest documentation for all detected libraries
+- **Before dispatching:** confirm Context7 MCP tools are available. If they are not, skip this agent and proceed with codebase analysis only (see Error Handling).
 
 Both agents run concurrently. Wait for both to complete before proceeding.
 
@@ -163,7 +164,7 @@ Stop here.
 
 ## Step 8: Get Confirmation
 
-Ask the user to confirm before making changes:
+Ask the user to confirm before making changes. **Prefer the `AskUserQuestion` tool** (options: *Proceed* / *Cancel*); fall back to the text prompt below if it is unavailable.
 
 ```
 Ready to update [skill name] (v[old] → v[new]).
@@ -183,7 +184,7 @@ Update cancelled. No changes were made.
 
 ## Step 9: Invoke Skill Writer
 
-Invoke the `skill-writer` skill using the Skill tool to load its rewriting instructions, then follow them to produce the updated SKILL.md.
+Invoke the `auto-skill-update:skill-writer` skill using the Skill tool to load its rewriting instructions, then follow them to produce the updated SKILL.md.
 
 Pass to the skill-writer:
 - **Original skill content** (the full SKILL.md as read in Step 3)

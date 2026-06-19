@@ -1,5 +1,21 @@
 # Development Log
 
+## 2026-06-18 — v1.0.4 Robustness & Modernization
+
+### What
+Self-applied the plugin's own purpose to itself. A full drift scan of all components came back largely clean (versions consistent, Context7 tool names already current); fixed four genuine robustness/modernization gaps.
+
+### Changes
+- **Fully-qualified plugin component references.** `updateskill` (Steps 5, 9) and `fitmyproject` (Steps 4, 7) now address sibling agents/skills by their `auto-skill-update:<name>` form (e.g. `auto-skill-update:skill-writer`) instead of bare names, which the Skill/Agent tools resolve unreliably.
+- **Parallel-dispatch wording.** Both orchestrators now state the current idiom explicitly: issue both Agent tool calls in a single message (parallel tool use).
+- **AskUserQuestion adoption.** The structured-prompt tool is now preferred for the fixed-choice prompts — `updateskill` scan mode (Step 4) and confirmation (Step 8), `fitmyproject` save location (Step 6) — with the original text prompts kept as fallback. Skill-selection lists stay as text (count can exceed AskUserQuestion's 4-option cap).
+- **doc-fetcher Context7 portability.** Tool allowlist broadened to the union of plugin (`mcp__plugin_context7_context7__*`) and standalone (`mcp__context7__*`) Context7 names; body generalized to use whichever is present and to return an empty report (not fail) when Context7 is absent.
+
+### Considered but rejected
+- Adding a `tools:` frontmatter block to the SKILL.md files (suggested by analysis). Claude Code skills do not use a `tools:` field — only agents do — so it would be inert at best and could wrongly restrict the orchestrators.
+
+---
+
 ## 2026-03-20 — /fitmyproject Feature (Skill Adaptation)
 
 ### What

@@ -4,6 +4,8 @@ description: Fetches latest documentation for libraries and frameworks using Con
 tools:
   - mcp__plugin_context7_context7__resolve-library-id
   - mcp__plugin_context7_context7__query-docs
+  - mcp__context7__resolve-library-id
+  - mcp__context7__get-library-docs
 ---
 
 # Doc Fetcher Agent
@@ -21,14 +23,16 @@ You will receive:
 
 ### 1. Resolve library IDs
 
+Context7 may be installed as the `context7` **plugin** (tools prefixed `mcp__plugin_context7_context7__…`) or as a **standalone** MCP server (tools prefixed `mcp__context7__…`). Use whichever resolve / get-docs tools are actually available in your environment — the examples below show the plugin names. If **no** Context7 tool is available at all, skip fetching and return the "Libraries Not Found in Context7" report so the orchestrator can proceed without docs.
+
 For each library in the input list:
-- Call `mcp__plugin_context7_context7__resolve-library-id` with the library name
+- Call the available resolve tool (`mcp__plugin_context7_context7__resolve-library-id`, or the standalone `mcp__context7__resolve-library-id`) with the library name
 - If the library is not found, note it and move on — not all libraries have Context7 coverage
 - Store the resolved library ID for the next step
 
 ### 2. Fetch documentation
 
-For each resolved library, make targeted queries using `mcp__plugin_context7_context7__query-docs`:
+For each resolved library, make targeted queries using the available get-docs tool (`mcp__plugin_context7_context7__query-docs` for the plugin, or the standalone `mcp__context7__get-library-docs`):
 
 **Query 1 — Best practices:**
 - Query: "Best practices and recommended patterns"
@@ -101,7 +105,7 @@ Return a structured markdown report:
 
 ## Important Rules
 
-1. **Write down findings immediately.** After each `query-docs` call, summarize the key points in your response text before making the next call. Context7 results may be cleared later.
+1. **Write down findings immediately.** After each Context7 docs call, summarize the key points in your response text before making the next call. Context7 results may be cleared later.
 2. **Be specific.** Include version numbers, method names, and concrete patterns — not vague summaries.
 3. **Focus on what matters for the skill.** If the skill doesn't mention a library's testing utilities, don't spend time documenting them. Focus on the patterns the skill actually covers.
 4. **Handle failures gracefully.** If a library isn't found in Context7, or a query returns nothing useful, note it and move on. Don't block the whole report on one missing library.

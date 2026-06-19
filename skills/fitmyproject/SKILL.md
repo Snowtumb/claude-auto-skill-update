@@ -1,7 +1,7 @@
 ---
 name: fitmyproject
 description: Adapt any third-party skill to your specific project. Use when the user says "fit my project", "fitmyproject", "customize skill", "adapt skill", "make skill project-specific", or "/fitmyproject". Accepts an installed plugin skill name, file path, or GitHub URL.
-version: 1.0.3
+version: 1.0.4
 ---
 
 # FitMyProject
@@ -91,17 +91,18 @@ File patterns: [list of relevant globs]
 
 ## Step 4: Dispatch Agents in Parallel
 
-Launch both agents simultaneously using the Agent tool. No scope confirmation needed — always deep scan.
+Launch both agents **concurrently by issuing both Agent tool calls in a single message** (parallel tool use). No scope confirmation needed — always deep scan.
 
 **Agent 1 — project-scanner:**
-- Use the Agent tool with `subagent_type: "project-scanner"`
+- Use the Agent tool with `subagent_type: "auto-skill-update:project-scanner"`
 - Pass: source skill content, domain classification, file patterns, list of detected libraries
 - Task: Deep-scan the project and extract its complete identity
 
 **Agent 2 — doc-fetcher (reused):**
-- Use the Agent tool with `subagent_type: "doc-fetcher"`
+- Use the Agent tool with `subagent_type: "auto-skill-update:doc-fetcher"`
 - Pass: list of libraries detected in the source skill, with versions from the source skill AND from the project's actual dependencies (if known from CLAUDE.md or package.json already read)
 - Task: Fetch latest documentation for all detected libraries
+- **Before dispatching:** confirm Context7 MCP tools are available. If they are not, skip this agent and proceed with project scanning only (see Error Handling).
 
 Both agents run concurrently. Wait for both to complete before proceeding.
 
@@ -137,7 +138,7 @@ Present a summary to the user:
 
 ## Step 6: Get Confirmation + Save Location
 
-Ask the user to confirm and choose where to save:
+Ask the user to confirm and choose where to save. **Prefer the `AskUserQuestion` tool** (options: *Project skills* / *User skills* / *Custom path*); fall back to the text prompt below if it is unavailable.
 
 ```
 Ready to adapt "[source skill name]" for this project.
@@ -159,7 +160,7 @@ Adaptation cancelled. No files were created.
 
 ## Step 7: Invoke Project Skill Writer
 
-Invoke the `project-skill-writer` skill using the Skill tool to load its rewriting instructions, then follow them to produce the project-specific SKILL.md.
+Invoke the `auto-skill-update:project-skill-writer` skill using the Skill tool to load its rewriting instructions, then follow them to produce the project-specific SKILL.md.
 
 Pass to the project-skill-writer:
 - **Source skill content** (the full SKILL.md as resolved in Step 2)
